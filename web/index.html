@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#05060f" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>VIRA · Gece Yarışı</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-box pos-box">
+        <span id="posNum">6</span><span id="posOf">/6</span>
+        <em>SIRA</em>
+      </div>
+      <div class="hud-box lap-box">TUR <b id="lapNum">1</b><span id="lapTotalWrap">/<span id="lapTotal">2</span></span></div>
+      <div class="hud-timer">
+        <b id="raceTime">0:00.00</b>
+        <span id="lapTime">TUR 0:00.00</span>
+      </div>
+      <div class="hud-best">
+        <span>EN İYİ TUR</span>
+        <b id="bestLap">--:--.--</b>
+      </div>
+      <button id="pauseBtn" class="icon-btn" aria-label="Duraklat">❚❚</button>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="cluster">
+        <div class="speedo">
+          <b id="speedVal">0</b>
+          <span>km/s</span>
+        </div>
+        <div class="nitro-wrap">
+          <div class="nitro-bar"><i id="nitroFill"></i></div>
+          <span class="nitro-label">NITRO</span>
+        </div>
+      </div>
+    </div>
+    <div class="minimap-wrap"><canvas id="minimap" width="220" height="220"></canvas></div>
+  </div>
+
+  <!-- ============== TOUCH CONTROLS ============== -->
+  <div id="touch" class="hidden">
+    <div class="touch-left">
+      <div id="joystick" class="joystick" aria-label="Direksiyon">
+        <div class="stick-ring"></div>
+        <div id="stickKnob" class="stick-knob">✦</div>
+      </div>
+    </div>
+    <div class="touch-right">
+      <button class="tbtn brake" data-act="brake">FREN</button>
+      <button class="tbtn drift" data-act="drift">DRIFT</button>
+      <button class="tbtn nitro" data-act="nitro">NITRO</button>
+    </div>
+  </div>
+
+  <div id="countdown" class="hidden"><span id="countdownText">3</span></div>
+  <div id="toast" class="hidden"></div>
+  <div id="rotateHint" class="hidden">Daha iyi deneyim için telefonu yan çevir ↻</div>
+
+  <!-- ================= MENU ================= -->
+  <section id="screenMenu" class="screen menu-screen active">
+    <div class="menu-shade"></div>
+    <header class="logo">
+      <h1>VIRA</h1>
+      <p>GECE YARIŞI</p>
+    </header>
+    <nav class="menu-actions">
+      <button class="btn primary" data-goto="race">YARIŞ</button>
+      <button class="btn" data-goto="shop">MAĞAZA</button>
+      <button class="btn" data-goto="garage">GARAJ</button>
+      <button class="btn" data-goto="settings">AYARLAR</button>
+    </nav>
+    <footer class="menu-foot">
+      <div class="profile"><span class="flag">🏁</span><div><b id="menuWins">0</b> zafer</div></div>
+      <div class="credits-chip">◈ <b id="menuCredits">0</b></div>
+      <div class="best">En iyi tur <b id="menuBest">--:--.--</b></div>
+    </footer>
+  </section>
+
+  <!-- ================= RACE SELECT ================= -->
+  <section id="screenRace" class="screen panel-screen">
+    <header class="screen-head">
+      <button class="back-btn" data-goto="menu">‹</button>
+      <h2>KUPALAR</h2>
+      <div class="head-right"><span class="stars-total">🏆 <b id="cupWins">0</b></span></div>
+    </header>
+    <div class="diff-row" id="diffRow"></div>
+    <div id="cupList" class="cup-list"></div>
+  </section>
+
+  <!-- ================= SHOP ================= -->
+  <section id="screenShop" class="screen panel-screen shop-screen">
+    <header class="screen-head">
+      <button class="back-btn" data-goto="menu">‹</button>
+      <h2>MAĞAZA</h2>
+      <div class="head-right"><button class="mini-btn" id="dailyBtn">🎁 GÜNLÜK ÖDÜL</button> <span class="credits-chip">◈ <b id="shopCredits">0</b></span></div>
+    </header>
+    <div class="shop-tabs" id="shopTabs">
+      <button class="shop-tab active" data-tab="cars">ARAÇLAR</button>
+      <button class="shop-tab" data-tab="tuning">GELİŞTİRME</button>
+      <button class="shop-tab" data-tab="paint">BOYA</button>
+      <button class="shop-tab" data-tab="finish">KAPLAMA</button>
+      <button class="shop-tab" data-tab="rim">JANT</button>
+      <button class="shop-tab" data-tab="rimcolor">JANT RENGİ</button>
+      <button class="shop-tab" data-tab="neon">NEON</button>
+      <button class="shop-tab" data-tab="flame">NİTRO ALEVİ</button>
+      <button class="shop-tab" data-tab="spoiler">KANAT</button>
+      <button class="shop-tab" data-tab="kit">KİT</button>
+    </div>
+    <div class="shop-body">
+      <div class="shop-stage"><div id="shopCarTag" class="shop-car-tag"></div></div>
+      <div id="shopList" class="shop-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= GARAGE ================= -->
+  <section id="screenGarage" class="screen panel-screen garage-screen">
+    <header class="screen-head">
+      <button class="back-btn" data-goto="menu">‹</button>
+      <h2>GARAJ</h2>
+      <div class="head-right"><span id="garageCredits"></span></div>
+    </header>
+    <div class="garage-body">
+      <div class="garage-info">
+        <h3 id="carName">KIVILCIM GT</h3>
+        <p id="carClass" class="car-class">BAŞLANGIÇ SINIFI</p>
+        <div class="stats">
+          <div class="stat"><span>HIZ</span><div class="stat-bar"><i id="statSpeed"></i></div></div>
+          <div class="stat"><span>HIZLANMA</span><div class="stat-bar"><i id="statAccel"></i></div></div>
+          <div class="stat"><span>TUTUŞ</span><div class="stat-bar"><i id="statGrip"></i></div></div>
+        </div>
+        <div class="colors" id="colorRow"></div>
+        <div class="garage-actions">
+          <button class="btn primary" id="carSelectBtn">SEÇ</button>
+          <div class="car-nav">
+            <button class="icon-btn" id="carPrev">‹</button>
+            <span id="carIndex">1 / 3</span>
+            <button class="icon-btn" id="carNext">›</button>
+          </div>
+        </div>
+        <p id="carLockNote" class="lock-note hidden"></p>
+      </div>
+      <div class="garage-stage"><!-- 3D preview drawn on main canvas behind --></div>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section id="screenSettings" class="screen panel-screen">
+    <header class="screen-head">
+      <button class="back-btn" data-goto="menu">‹</button>
+      <h2>AYARLAR</h2>
+      <div class="head-right"></div>
+    </header>
+    <div class="settings-body">
+      <label class="setting-row">
+        <span>MÜZİK</span>
+        <input type="range" id="setMusic" min="0" max="100" value="55" />
+      </label>
+      <label class="setting-row">
+        <span>SES EFEKTİ</span>
+        <input type="range" id="setSfx" min="0" max="100" value="80" />
+      </label>
+      <label class="setting-row">
+        <span>EĞİMLE DİREKSİYON <em>(tilt)</em></span>
+        <input type="checkbox" id="setTilt" class="switch" />
+      </label>
+      <label class="setting-row">
+        <span>GRAFİK KALİTESİ</span>
+        <select id="setQuality">
+          <option value="auto">Otomatik</option>
+          <option value="low">Düşük</option>
+          <option value="high">Yüksek</option>
+        </select>
+      </label>
+      <label class="setting-row">
+        <span>KAMERA SARSINTISI</span>
+        <input type="checkbox" id="setShake" class="switch" checked />
+      </label>
+      <button class="btn danger" id="resetSaveBtn">KAYITLARI SİL</button>
+    </div>
+  </section>
+
+  <!-- ================= PAUSE ================= -->
+  <section id="screenPause" class="screen modal-screen">
+    <div class="modal">
+      <h2>DURAKLADI</h2>
+      <button class="btn primary" id="resumeBtn">DEVAM</button>
+      <button class="btn" id="restartBtn">YENİDEN BAŞLAT</button>
+      <button class="btn" id="quitBtn">YARIŞTAN ÇIK</button>
+      <div class="pause-toggles">
+        <label class="setting-row compact"><span>MÜZİK</span><input type="checkbox" id="pauseMusic" class="switch" checked /></label>
+        <label class="setting-row compact"><span>SFX</span><input type="checkbox" id="pauseSfx" class="switch" checked /></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RESULTS ================= -->
+  <section id="screenResults" class="screen modal-screen">
+    <div class="modal results">
+      <p class="finish-label" id="finishLabel">YARIŞ BİTTİ</p>
+      <h2 id="resultPos">3.</h2>
+      <div class="result-grid">
+        <div><span>TOPLAM SÜRE</span><b id="resultTime">0:00.00</b></div>
+        <div><span>EN İYİ TUR</span><b id="resultBest">0:00.00</b></div>
+        <div><span>YILDIZ</span><b id="resultReward">+0</b></div>
+        <div><span>KREDİ</span><b id="resultCredits">◈ 0</b></div>
+      </div>
+      <div id="resultStandings" class="standings"></div>
+      <p class="unlock-note hidden" id="unlockNote"></p>
+      <div class="modal-actions">
+        <button class="btn primary" id="resultNext">DEVAM</button>
+        <button class="btn" id="resultRetry">TEKRAR</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TUTORIAL TOAST ================= -->
+  <div id="tutorial" class="hidden">
+    <div class="tut-card"><b id="tutTitle"></b><span id="tutText"></span></div>
+  </div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scene_core.js"></script>
+<script src="js/scene_crowd.js"></script>
+<script src="js/scene_themes.js"></script>
+<script src="js/scene_themes2.js"></script>
+<script src="js/track.js"></script>
+<script src="js/cars.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

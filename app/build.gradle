@@ -1,0 +1,59 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Her GitHub Actions çalışmasında versionCode kendiliğinden artar.
+// Böylece yeni APK her zaman eskisinin ÜZERİNE güncellenir (güncelleme sorunu olmaz).
+def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+def appVersionCode = 1000 + runNumber
+
+android {
+    namespace 'com.vira.geceyarisi'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.vira.geceyarisi"
+        minSdk 24
+        targetSdk 34
+        versionCode appVersionCode
+        versionName "3.0." + runNumber
+    }
+
+    // Sabit imza anahtarı: her derleme AYNI anahtarla imzalanır.
+    // (keystore/vira-release.jks dosyasını silmeyin / değiştirmeyin.)
+    signingConfigs {
+        release {
+            storeFile file("../keystore/vira-release.jks")
+            storePassword "vira-2026-keystore"
+            keyAlias "vira"
+            keyPassword "vira-2026-keystore"
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            shrinkResources false
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs = ['../web']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
